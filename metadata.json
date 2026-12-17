@@ -1,0 +1,6 @@
+{
+  "name": "SPACE GUN",
+  "description": "2D top-down sci-fi roguelike space shooter driven by physics-based recoil propulsion.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
