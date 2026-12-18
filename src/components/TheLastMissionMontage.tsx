@@ -457,6 +457,8 @@ export const TheLastMissionMontage: React.FC<TheLastMissionMontageProps> = ({
       setAudioError('Unable to decode ending soundtrack. Playing visual montage without audio.');
     };
 
+    let pendingCanPlayHandler: (() => void) | null = null;
+
     if (mediaEl && audioSource) {
       mediaEl.loop = false;
       mediaEl.volume = baseMusicVolume;
@@ -481,12 +483,12 @@ export const TheLastMissionMontage: React.FC<TheLastMissionMontageProps> = ({
       if (mediaEl.readyState >= 2) {
         startAudio();
       } else {
+        pendingCanPlayHandler = startAudio;
         mediaEl.addEventListener('canplay', startAudio, { once: true });
       }
     }
 
-    const startWallMs = performance.now();
-    let lastWallMs = startWallMs;
+    let lastWallMs = performance.now();
     let maxElapsed = 0;
     let rafId = 0;
 
@@ -666,6 +668,9 @@ export const TheLastMissionMontage: React.FC<TheLastMissionMontageProps> = ({
     return () => {
       cancelAnimationFrame(rafId);
       if (mediaEl) {
+        if (pendingCanPlayHandler) {
+          mediaEl.removeEventListener('canplay', pendingCanPlayHandler);
+        }
         mediaEl.removeEventListener('error', onAudioError);
         mediaEl.pause();
       }

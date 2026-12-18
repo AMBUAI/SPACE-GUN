@@ -124,10 +124,12 @@ export const RunOverlay: React.FC<RunOverlayProps> = ({
           </div>
           <div className="col-span-2 rounded-lg border border-slate-800 bg-slate-900/60 p-2.5 sm:col-span-1 sm:p-3">
             <span className="flex items-center gap-1.5 text-slate-400">
-              <span className="flex items-center gap-1" aria-hidden="true">
-                <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
-                <span className="h-1.5 w-1.5 rounded-full bg-green-400" />
-              </span>
+              <img
+                src="/assets/sprites/final_boss_icon.png"
+                alt=""
+                aria-hidden="true"
+                className="h-4 w-auto object-contain drop-shadow-[0_0_4px_rgba(74,222,128,0.75)]"
+              />
               <span>HP</span>
             </span>
             <div className="font-mono-tabular mt-1 text-sm font-semibold text-slate-100 sm:text-base">

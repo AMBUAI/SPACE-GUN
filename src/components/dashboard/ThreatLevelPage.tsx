@@ -5,16 +5,17 @@ import { soundEngine } from '../../services/soundEffects';
 
 interface ThreatLevelPageProps {
   onBack: () => void;
+  initialBossId?: BossBriefingKey;
 }
 
 function renderBossThumbnail(bossId: BossBriefingKey): React.ReactNode {
   if (bossId === 'OCTA_842') {
     return (
-      <div className="mb-3 flex h-24 items-center justify-center overflow-hidden rounded-lg border border-purple-500/25 bg-[#08091A]/90 p-1.5 sm:h-28">
+      <div className="scifi-chamfer-sm mb-3 flex h-24 items-center justify-center overflow-hidden border border-purple-500/30 bg-[#08091A]/90 p-1.5 sm:h-28">
         <img
           src="/assets/sprites/octa_boss.png"
           alt="OCTA-842 Mechanical Octopus"
-          className="h-full w-auto max-w-full object-contain drop-shadow-[0_0_12px_rgba(249,115,22,0.35)]"
+          className="h-full w-auto max-w-full object-contain drop-shadow-[0_0_14px_rgba(249,115,22,0.4)] transition-transform duration-300 group-hover:scale-105"
         />
       </div>
     );
@@ -22,54 +23,35 @@ function renderBossThumbnail(bossId: BossBriefingKey): React.ReactNode {
 
   if (bossId === 'BB_55') {
     return (
-      <div className="mb-3 flex h-24 items-center justify-center overflow-hidden rounded-lg border border-purple-500/30 bg-[#070B16]/90 p-1.5 sm:h-28">
+      <div className="scifi-chamfer-sm mb-3 flex h-24 items-center justify-center overflow-hidden border border-purple-500/35 bg-[#070B16]/90 p-1.5 sm:h-28">
         <img
           src="/assets/sprites/bb55_main.png"
           alt="BB-55 The Cloning Boss"
-          className="h-full w-auto max-w-full object-contain drop-shadow-[0_0_12px_rgba(168,85,247,0.42)]"
+          className="h-full w-auto max-w-full object-contain drop-shadow-[0_0_14px_rgba(168,85,247,0.45)] transition-transform duration-300 group-hover:scale-105"
         />
       </div>
     );
   }
 
   return (
-    <div className="mb-3 flex h-24 items-center justify-center rounded-lg border border-green-500/25 bg-[#020307] sm:h-28">
-      <svg viewBox="0 0 140 110" className="h-20 w-28 sm:h-24 sm:w-32" aria-hidden="true">
-        <defs>
-          <filter id="db-green-eye" x="-50%" y="-50%" width="200%" height="200%">
-            <feGaussianBlur stdDeviation="3" result="blur" />
-            <feMerge>
-              <feMergeNode in="blur" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-        </defs>
-        <path
-          d="M16 14 C38 30, 26 76, 56 80 C84 84, 70 46, 70 50"
-          fill="none"
-          stroke="#05060A"
-          strokeWidth="22"
-          strokeLinecap="round"
-        />
-        <path
-          d="M16 14 C38 30, 26 76, 56 80 C84 84, 70 46, 70 50"
-          fill="none"
-          stroke="rgba(34,197,94,0.14)"
-          strokeWidth="22"
-          strokeLinecap="round"
-        />
-        <ellipse cx="70" cy="52" rx="18" ry="15" fill="#020305" stroke="rgba(34,197,94,0.22)" strokeWidth="1" />
-        <ellipse cx="62" cy="51" rx="4.2" ry="2.2" fill="#4ADE80" filter="url(#db-green-eye)" />
-        <ellipse cx="78" cy="51" rx="4.2" ry="2.2" fill="#4ADE80" filter="url(#db-green-eye)" />
-        <circle cx="62" cy="51" r="1.4" fill="#ECFDF5" />
-        <circle cx="78" cy="51" r="1.4" fill="#ECFDF5" />
-      </svg>
+    <div className="scifi-chamfer-sm mb-3 flex h-24 items-center justify-center overflow-hidden border border-green-500/30 bg-[#020307] p-1.5 sm:h-28">
+      <img
+        src="/assets/sprites/final_serpent_full.png"
+        alt="Unidentified Cosmic Serpent"
+        className="h-full w-auto max-w-full object-contain drop-shadow-[0_0_16px_rgba(74,222,128,0.48)] transition-transform duration-300 group-hover:scale-105"
+      />
     </div>
   );
 }
 
-export const ThreatLevelPage: React.FC<ThreatLevelPageProps> = ({ onBack }) => {
-  const [selectedBossId, setSelectedBossId] = React.useState<BossBriefingKey>('OCTA_842');
+export const ThreatLevelPage: React.FC<ThreatLevelPageProps> = ({
+  onBack,
+  initialBossId = 'OCTA_842',
+}) => {
+  const [selectedBossId, setSelectedBossId] = React.useState<BossBriefingKey>(initialBossId);
+  React.useEffect(() => {
+    setSelectedBossId(initialBossId);
+  }, [initialBossId]);
   const selectedBoss =
     BOSS_INTELLIGENCE_LIST.find((b) => b.id === selectedBossId) ?? BOSS_INTELLIGENCE_LIST[0];
 
@@ -103,6 +85,7 @@ export const ThreatLevelPage: React.FC<ThreatLevelPageProps> = ({ onBack }) => {
       <div className="mt-4 hidden min-h-0 flex-1 grid-cols-3 gap-4 lg:grid">
         {BOSS_INTELLIGENCE_LIST.map((boss) => {
           const isFinal = boss.id === 'FINAL_BOSS';
+          const isFocused = boss.id === selectedBossId;
           const slotTextClass =
             boss.accent === 'purple'
               ? 'text-purple-300'
@@ -113,8 +96,17 @@ export const ThreatLevelPage: React.FC<ThreatLevelPageProps> = ({ onBack }) => {
           return (
             <article
               key={boss.id}
-              className={`scifi-panel flex flex-col justify-between rounded-xl p-5 backdrop-blur-md ${
-                isFinal ? '!border-green-500/40' : ''
+              onClick={() => setSelectedBossId(boss.id)}
+              className={`group scifi-panel flex cursor-pointer flex-col justify-between rounded-xl p-5 backdrop-blur-md transition-all duration-200 ${
+                isFinal
+                  ? isFocused
+                    ? '!border-green-400/75 shadow-[0_0_28px_rgba(34,197,94,0.16)]'
+                    : '!border-green-500/35 hover:!border-green-400/60'
+                  : isFocused
+                    ? boss.accent === 'purple'
+                      ? '!border-amber-400/65 shadow-[0_0_28px_rgba(245,158,11,0.14)]'
+                      : '!border-purple-400/70 shadow-[0_0_28px_rgba(168,85,247,0.15)]'
+                    : 'hover:!border-sky-400/50'
               }`}
             >
               <div>

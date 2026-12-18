@@ -464,6 +464,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
     window.addEventListener('resize', updateCanvasSize);
     window.addEventListener('orientationchange', updateCanvasSize);
     window.visualViewport?.addEventListener('resize', updateCanvasSize);
+    document.addEventListener('fullscreenchange', updateCanvasSize);
+    document.addEventListener('webkitfullscreenchange', updateCanvasSize as EventListener);
 
     let lastTime = performance.now();
     let hudAccumulator = 0;
@@ -579,6 +581,7 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
             world.finalBossDefeated = true;
             world.finalBoss.active = false;
             world.finalBoss.activeLaser = null;
+            world.finalBoss.spikes = [];
             const allThreeBossesDefeated =
               world.octaDefeated && world.bb55Defeated && world.finalBossDefeated;
             world.phase = allThreeBossesDefeated ? 'VICTORY_MONTAGE' : 'VICTORY';
@@ -673,6 +676,8 @@ export const GameCanvas: React.FC<GameCanvasProps> = ({
       window.removeEventListener('resize', updateCanvasSize);
       window.removeEventListener('orientationchange', updateCanvasSize);
       window.visualViewport?.removeEventListener('resize', updateCanvasSize);
+      document.removeEventListener('fullscreenchange', updateCanvasSize);
+      document.removeEventListener('webkitfullscreenchange', updateCanvasSize as EventListener);
     };
   }, [clearAllFiring, identity, settings, syncOverlay, triggerDeathTransition]);
 

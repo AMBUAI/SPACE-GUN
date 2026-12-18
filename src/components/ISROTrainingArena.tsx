@@ -165,6 +165,8 @@ export const ISROTrainingArena: React.FC<ISROTrainingArenaProps> = ({
     window.addEventListener('resize', updateCanvasSize);
     window.addEventListener('orientationchange', updateCanvasSize);
     window.visualViewport?.addEventListener('resize', updateCanvasSize);
+    document.addEventListener('fullscreenchange', updateCanvasSize);
+    document.addEventListener('webkitfullscreenchange', updateCanvasSize as EventListener);
 
     let lastTime = performance.now();
     let hudAccumulator = 0;
@@ -242,6 +244,8 @@ export const ISROTrainingArena: React.FC<ISROTrainingArenaProps> = ({
       window.removeEventListener('resize', updateCanvasSize);
       window.removeEventListener('orientationchange', updateCanvasSize);
       window.visualViewport?.removeEventListener('resize', updateCanvasSize);
+      document.removeEventListener('fullscreenchange', updateCanvasSize);
+      document.removeEventListener('webkitfullscreenchange', updateCanvasSize as EventListener);
     };
   }, [identity, onComplete, settings]);
 

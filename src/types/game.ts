@@ -299,6 +299,19 @@ export interface SerpentLaserAttack {
   hasHitPlayer: boolean;
 }
 
+export type FinalBossAttackType = 'LASER' | 'SPIKES';
+
+export interface SerpentSpikeProjectile {
+  id: number;
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  radius: number;
+  angle: number;
+  lifeRemaining: number;
+}
+
 export interface FinalBossState {
   active: boolean;
   hp: number;
@@ -311,8 +324,13 @@ export interface FinalBossState {
   entranceDuration: number;
   isCentered: boolean;
   segments: SerpentSegment[];
-  laserTimer: number;
+  attackTimer: number;
+  nextAttackInterval: number;
+  lastAttackType: FinalBossAttackType | null;
+  consecutiveAttackCount: number;
   activeLaser: SerpentLaserAttack | null;
+  spikes: SerpentSpikeProjectile[];
+  spikeFlashTimer: number;
   hitFlashTimer: number;
   slitherPhase: number;
 }

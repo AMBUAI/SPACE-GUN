@@ -130,12 +130,12 @@ export const BOSS_INTELLIGENCE_DB: Record<BossBriefingKey, BossIntelligenceEntry
     accent: 'green',
     appearanceSummary:
       'Gigantic Vantablack serpentine entity that absorbs light, marked only by intensely glowing green eyes.',
-    attackSummary: `Twin green eye laser beams every ${GAME_CONFIG.FINAL_BOSS_LASER_INTERVAL_SEC} seconds (no other attacks)`,
-    behaviorSummary: 'Head anchors at arena center; no designation, origin, or defenses on file.',
+    attackSummary: `Alternates unpredictably every ${GAME_CONFIG.FINAL_BOSS_ATTACK_MIN_INTERVAL_SEC}-${GAME_CONFIG.FINAL_BOSS_ATTACK_MAX_INTERVAL_SEC}s between twin green eye laser beams and 5-spike green barrages`,
+    behaviorSummary: 'Head anchors at arena center; alternates eye beams and 5-spike volleys toward last pilot coordinates.',
     observations: [
       'Light-absorbing black serpentine entity; no designation recorded.',
       'Head anchors at the center of the containment sector.',
-      `Fires twin green eye laser beams every ${GAME_CONFIG.FINAL_BOSS_LASER_INTERVAL_SEC} seconds; no other attacks.`,
+      `Fires every ${GAME_CONFIG.FINAL_BOSS_ATTACK_MIN_INTERVAL_SEC}-${GAME_CONFIG.FINAL_BOSS_ATTACK_MAX_INTERVAL_SEC} seconds, randomizing between twin green eye laser beams and 5-spike green volleys.`,
     ],
     revealBadge: 'UNCLASSIFIED CONTACT · 8,000 M',
     revealHeadline: 'Unidentified Entity',
@@ -157,8 +157,8 @@ export const BOSS_INTELLIGENCE_DB: Record<BossBriefingKey, BossIntelligenceEntry
       },
       {
         id: 'final-intel-2',
-        text: `Sensors confirm one attack only: twin green laser beams firing from its eyes every ${GAME_CONFIG.FINAL_BOSS_LASER_INTERVAL_SEC} seconds, with no other weapons or shields. Dodge the sightlines and engage!`,
-        durationMs: 5200,
+        text: `Sensors track two randomized attacks every ${GAME_CONFIG.FINAL_BOSS_ATTACK_MIN_INTERVAL_SEC} to ${GAME_CONFIG.FINAL_BOSS_ATTACK_MAX_INTERVAL_SEC} seconds: twin green eye laser beams or 5-spike green volleys aimed at your last position. Keep moving and engage!`,
+        durationMs: 5400,
         staticDip: true,
       },
     ],

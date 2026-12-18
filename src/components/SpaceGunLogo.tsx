@@ -1,7 +1,7 @@
 import React from 'react';
 
 interface SpaceGunLogoProps {
-  size?: 'sm' | 'md' | 'lg';
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   className?: string;
 }
 
@@ -9,13 +9,20 @@ interface SpaceGunLogoProps {
  * Custom metallic SPACE GUN emblem with the glowing electric-cyan crescent arc framing the "G".
  */
 export const SpaceGunLogo: React.FC<SpaceGunLogoProps> = ({ size = 'lg', className = '' }) => {
-  const heightClass = size === 'sm' ? 'h-7' : size === 'md' ? 'h-9' : 'h-12 sm:h-14';
+  const heightClass =
+    size === 'sm'
+      ? 'h-7'
+      : size === 'md'
+        ? 'h-9'
+        : size === 'xl'
+          ? 'h-16 sm:h-20 lg:h-[92px]'
+          : 'h-12 sm:h-14';
 
   return (
-    <div className={`inline-flex items-center select-none ${className}`} aria-label="SPACE GUN">
+    <div className={`inline-flex items-center justify-center select-none ${className}`} aria-label="SPACE GUN">
       <svg
-        viewBox="0 0 360 66"
-        className={`${heightClass} w-auto drop-shadow-[0_0_14px_rgba(56,189,248,0.28)]`}
+        viewBox="0 0 280 66"
+        className={`${heightClass} w-auto drop-shadow-[0_0_22px_rgba(56,189,248,0.34)]`}
         role="img"
         aria-label="SPACE GUN"
       >

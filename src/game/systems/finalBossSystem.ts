@@ -1,8 +1,39 @@
 import { GAME_CONFIG } from '../../config/gameConfig';
 import { soundEngine } from '../../services/soundEffects';
-import { ArenaBounds, GameWorldState, SerpentSegment } from '../../types/game';
+import {
+  ArenaBounds,
+  FinalBossAttackType,
+  GameWorldState,
+  SerpentSegment,
+  SerpentSpikeProjectile,
+} from '../../types/game';
 import { circlesOverlap, pointToSegmentDistance, randomIntInclusive } from './collisionSystem';
 import { applyDamageToPlayer } from './vitalsSystem';
+
+function rollFinalBossAttackInterval(): number {
+  const min = GAME_CONFIG.FINAL_BOSS_ATTACK_MIN_INTERVAL_SEC;
+  const max = GAME_CONFIG.FINAL_BOSS_ATTACK_MAX_INTERVAL_SEC;
+  return min + Math.random() * (max - min);
+}
+
+function chooseNextFinalBossAttack(
+  lastAttack: FinalBossAttackType | null,
+  consecutiveCount: number
+): FinalBossAttackType {
+  if (lastAttack === null) {
+    return Math.random() < 0.5 ? 'LASER' : 'SPIKES';
+  }
+  if (lastAttack === 'LASER') {
+    if (consecutiveCount >= 2) return 'SPIKES';
+    return Math.random() < 0.35 ? 'LASER' : 'SPIKES';
+  }
+  // lastAttack === 'SPIKES' -> naturally produces 1, 2, or 3 spike volleys before switching back
+  if (consecutiveCount >= 3) return 'LASER';
+  if (consecutiveCount === 1) {
+    return Math.random() < 0.58 ? 'SPIKES' : 'LASER';
+  }
+  return Math.random() < 0.45 ? 'SPIKES' : 'LASER';
+}
 
 function getCornerOrigin(
   arena: ArenaBounds,
@@ -122,8 +153,13 @@ export function initializeFinalBossEncounter(
     entranceDuration: GAME_CONFIG.FINAL_BOSS_ENTRANCE_DURATION_SEC,
     isCentered: false,
     segments: buildSerpentSegments(origin.x, origin.y, origin.x, origin.y, 0, false, 0),
-    laserTimer: 0,
+    attackTimer: 0,
+    nextAttackInterval: rollFinalBossAttackInterval(),
+    lastAttackType: null,
+    consecutiveAttackCount: 0,
     activeLaser: null,
+    spikes: [],
+    spikeFlashTimer: 0,
     hitFlashTimer: 0,
     slitherPhase: 0,
   };
@@ -161,7 +197,8 @@ export function getFinalBossEyePositions(
 
 /**
  * Updates the Nameless Serpent's corner entrance, centered positioning,
- * single 10-second green eye laser attack, and player bullet damage (300 HP).
+ * randomized 5-6 second attacks (twin green eye laser OR 5 green spikes toward player's last position),
+ * and player bullet damage (300 HP).
  */
 export function updateFinalBossArena(world: GameWorldState, dt: number): boolean {
   const { finalBoss, player, arena } = world;
@@ -169,6 +206,9 @@ export function updateFinalBossArena(world: GameWorldState, dt: number): boolean
 
   if (finalBoss.hitFlashTimer > 0) {
     finalBoss.hitFlashTimer = Math.max(0, finalBoss.hitFlashTimer - dt);
+  }
+  if (finalBoss.spikeFlashTimer > 0) {
+    finalBoss.spikeFlashTimer = Math.max(0, finalBoss.spikeFlashTimer - dt);
   }
 
   finalBoss.slitherPhase += dt * 1.45;
@@ -198,7 +238,8 @@ export function updateFinalBossArena(world: GameWorldState, dt: number): boolean
       finalBoss.isCentered = true;
       finalBoss.headX = arena.centerX;
       finalBoss.headY = arena.centerY;
-      finalBoss.laserTimer = 0;
+      finalBoss.attackTimer = 0;
+      finalBoss.nextAttackInterval = rollFinalBossAttackInterval();
     }
   } else {
     // Once positioned, the head remains strictly centered during the encounter
@@ -214,11 +255,28 @@ export function updateFinalBossArena(world: GameWorldState, dt: number): boolean
       1
     );
 
-    // 2. ONLY attack: Green Eye Lasers every 5.0 seconds (never fires multiple times per cycle)
-    finalBoss.laserTimer += dt;
-    if (finalBoss.laserTimer >= GAME_CONFIG.FINAL_BOSS_LASER_INTERVAL_SEC) {
-      finalBoss.laserTimer -= GAME_CONFIG.FINAL_BOSS_LASER_INTERVAL_SEC;
-      if (!finalBoss.activeLaser) {
+    // 2. Randomized attack cycle every 5-6 seconds: Twin Green Eye Laser OR 5 Green Spikes
+    finalBoss.attackTimer += dt;
+    if (finalBoss.attackTimer >= finalBoss.nextAttackInterval) {
+      finalBoss.attackTimer -= finalBoss.nextAttackInterval;
+      finalBoss.nextAttackInterval = rollFinalBossAttackInterval();
+
+      let chosenAttack = chooseNextFinalBossAttack(
+        finalBoss.lastAttackType,
+        finalBoss.consecutiveAttackCount
+      );
+      if (chosenAttack === 'LASER' && finalBoss.activeLaser) {
+        chosenAttack = 'SPIKES';
+      }
+
+      if (finalBoss.lastAttackType === chosenAttack) {
+        finalBoss.consecutiveAttackCount += 1;
+      } else {
+        finalBoss.lastAttackType = chosenAttack;
+        finalBoss.consecutiveAttackCount = 1;
+      }
+
+      if (chosenAttack === 'LASER') {
         finalBoss.activeLaser = {
           targetX: player.x,
           targetY: player.y,
@@ -228,11 +286,37 @@ export function updateFinalBossArena(world: GameWorldState, dt: number): boolean
           hasHitPlayer: false,
         };
         soundEngine.playCinematicCue('ominous');
+      } else {
+        // Fire 5 green spikes fanned toward the player's last captured position
+        const targetX = player.x;
+        const targetY = player.y;
+        const baseAngle = Math.atan2(targetY - finalBoss.headY, targetX - finalBoss.headX);
+        const spikeCount = GAME_CONFIG.FINAL_BOSS_SPIKE_COUNT;
+        const spread = GAME_CONFIG.FINAL_BOSS_SPIKE_SPREAD_RAD;
+        const halfSpan = (spikeCount - 1) / 2;
+        const spawnDist = finalBoss.headRadius * 0.85;
+
+        for (let i = 0; i < spikeCount; i++) {
+          const offsetRatio = spikeCount > 1 ? (i - halfSpan) / halfSpan : 0;
+          const angle = baseAngle + offsetRatio * (spread * 0.5);
+          finalBoss.spikes.push({
+            id: world.nextEntityId++,
+            x: finalBoss.headX + Math.cos(angle) * spawnDist,
+            y: finalBoss.headY + Math.sin(angle) * spawnDist,
+            vx: Math.cos(angle) * GAME_CONFIG.FINAL_BOSS_SPIKE_SPEED_MPS,
+            vy: Math.sin(angle) * GAME_CONFIG.FINAL_BOSS_SPIKE_SPEED_MPS,
+            radius: GAME_CONFIG.FINAL_BOSS_SPIKE_RADIUS_M,
+            angle,
+            lifeRemaining: GAME_CONFIG.FINAL_BOSS_SPIKE_LIFETIME_SEC,
+          });
+        }
+        finalBoss.spikeFlashTimer = 0.35;
+        soundEngine.playCinematicCue('ominous');
       }
     }
   }
 
-  // 3. Update active green eye laser telegraph & beam collision
+  // 3a. Update active green eye laser telegraph & beam collision
   if (finalBoss.activeLaser) {
     const laser = finalBoss.activeLaser;
     laser.elapsed += dt;
@@ -271,6 +355,47 @@ export function updateFinalBossArena(world: GameWorldState, dt: number): boolean
         }
       }
     }
+  }
+
+  // 3b. Update active green spikes and check player collisions
+  if (finalBoss.spikes.length > 0) {
+    const survivingSpikes: SerpentSpikeProjectile[] = [];
+    const margin = 48;
+    for (const spike of finalBoss.spikes) {
+      spike.x += spike.vx * dt;
+      spike.y += spike.vy * dt;
+      spike.lifeRemaining -= dt;
+
+      if (circlesOverlap(spike.x, spike.y, spike.radius, player.x, player.y, player.radius)) {
+        applyDamageToPlayer(world, GAME_CONFIG.FINAL_BOSS_SPIKE_DAMAGE, true);
+        for (let p = 0; p < 7; p++) {
+          const a = Math.random() * Math.PI * 2;
+          world.particles.push({
+            x: spike.x,
+            y: spike.y,
+            vx: Math.cos(a) * 68,
+            vy: Math.sin(a) * 68,
+            radius: 2.3,
+            color: p % 2 === 0 ? '#4ADE80' : '#BBF7D0',
+            alpha: 0.95,
+            life: 0.28,
+            maxLife: 0.28,
+          });
+        }
+        continue;
+      }
+
+      const inArenaBounds =
+        spike.x >= arena.left - margin &&
+        spike.x <= arena.right + margin &&
+        spike.y >= arena.top - margin &&
+        spike.y <= arena.bottom + margin;
+
+      if (spike.lifeRemaining > 0 && inArenaBounds) {
+        survivingSpikes.push(spike);
+      }
+    }
+    finalBoss.spikes = survivingSpikes;
   }
 
   // 4. Player bullet collisions against head and visible serpentine coils (no shields/defenses)

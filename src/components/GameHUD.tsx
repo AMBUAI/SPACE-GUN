@@ -276,9 +276,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
           >
             <div className="flex items-center justify-between gap-4 text-[11px]">
               {isFinalBoss ? (
-                <span className="flex items-center gap-1.5 py-0.5" aria-hidden="true">
-                  <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ADE80]" />
-                  <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ADE80]" />
+                <span className="flex items-center py-0.5" aria-hidden="true">
+                  <img
+                    src="/assets/sprites/final_boss_icon.png"
+                    alt=""
+                    className="h-5 w-auto object-contain drop-shadow-[0_0_6px_rgba(74,222,128,0.75)]"
+                  />
                 </span>
               ) : (
                 <span
@@ -480,9 +483,12 @@ export const GameHUD: React.FC<GameHUDProps> = ({
             >
               <div className="flex items-center justify-between gap-6 text-xs">
                 {isFinalBoss ? (
-                  <span className="flex items-center gap-1.5 py-0.5" aria-hidden="true">
-                    <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ADE80]" />
-                    <span className="h-2 w-2 rounded-full bg-green-400 shadow-[0_0_8px_#4ADE80]" />
+                  <span className="flex items-center py-0.5" aria-hidden="true">
+                    <img
+                      src="/assets/sprites/final_boss_icon.png"
+                      alt=""
+                      className="h-5 w-auto object-contain drop-shadow-[0_0_6px_rgba(74,222,128,0.75)]"
+                    />
                   </span>
                 ) : (
                   <span

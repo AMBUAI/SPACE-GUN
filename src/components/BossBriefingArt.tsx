@@ -539,11 +539,135 @@ function drawFinalSerpentArtwork(
     }
   }
 
+  const sprites = getGameSprites();
+  const cx = w * 0.5;
+  const cy = h * 0.5;
+
+  if (isSpriteReady(sprites.finalVortex)) {
+    const vSize = Math.min(w, h) * (mode === 'reveal' ? 0.92 : 0.78);
+    ctx.save();
+    ctx.translate(cx, mode === 'reveal' ? cy : h * 0.43);
+    ctx.rotate(t * 0.42);
+    ctx.globalAlpha = mode === 'reveal' ? 0.32 + Math.sin(t * 2) * 0.05 : 0.24;
+    ctx.drawImage(sprites.finalVortex, -vSize * 0.5, -vSize * 0.5, vSize, vSize);
+    ctx.restore();
+  }
+
+  if (mode === 'reveal' && isSpriteReady(sprites.finalSerpentFull) && sprites.finalSerpentFull.naturalHeight > 0) {
+    const bobY = Math.sin(t * 1.6) * 3.5;
+    const drawH = Math.min(h * 0.88, w * 0.84);
+    const drawW = drawH * (sprites.finalSerpentFull.naturalWidth / sprites.finalSerpentFull.naturalHeight);
+
+    const aura = ctx.createRadialGradient(cx, cy, drawH * 0.1, cx, cy, drawH * 0.65);
+    aura.addColorStop(0, 'rgba(34, 197, 94, 0.24)');
+    aura.addColorStop(0.55, 'rgba(20, 83, 45, 0.14)');
+    aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath();
+    ctx.arc(cx, cy, drawH * 0.65, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.drawImage(sprites.finalSerpentFull, cx - drawW * 0.5, cy + bobY - drawH * 0.5, drawW, drawH);
+    return;
+  }
+
+  if (mode === 'intel' && isSpriteReady(sprites.finalHeadFront) && sprites.finalHeadFront.naturalHeight > 0) {
+    const headCy = h * 0.37;
+    const drawH = Math.min(h * 0.62, w * 0.56);
+    const drawW = drawH * (sprites.finalHeadFront.naturalWidth / sprites.finalHeadFront.naturalHeight);
+    const topLeftX = cx - drawW * 0.5;
+    const topLeftY = headCy - drawH * 0.5;
+
+    if (isSpriteReady(sprites.finalEnergyRing)) {
+      const rSize = drawH * 1.25;
+      ctx.save();
+      ctx.translate(cx, headCy);
+      ctx.rotate(-t * 0.5);
+      ctx.globalAlpha = 0.28;
+      ctx.drawImage(sprites.finalEnergyRing, -rSize * 0.5, -rSize * 0.5, rSize, rSize);
+      ctx.restore();
+    }
+
+    ctx.drawImage(sprites.finalHeadFront, topLeftX, topLeftY, drawW, drawH);
+
+    // Measured eye coordinates on final_head_front.png: left (0.343, 0.571), right (0.671, 0.583)
+    const eyes = [
+      { x: topLeftX + drawW * 0.343, y: topLeftY + drawH * 0.571, tx: cx - drawW * 0.36 },
+      { x: topLeftX + drawW * 0.671, y: topLeftY + drawH * 0.583, tx: cx + drawW * 0.36 },
+    ];
+    const targetY = h * 0.88;
+    const beamProg = (Math.sin(t * 2.2) + 1) * 0.5;
+
+    for (const eye of eyes) {
+      ctx.save();
+      ctx.strokeStyle = `rgba(34, 197, 94, ${0.28 + beamProg * 0.28})`;
+      ctx.lineWidth = 10;
+      ctx.beginPath();
+      ctx.moveTo(eye.x, eye.y);
+      ctx.lineTo(eye.tx, targetY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#4ADE80';
+      ctx.lineWidth = 3.2;
+      ctx.beginPath();
+      ctx.moveTo(eye.x, eye.y);
+      ctx.lineTo(eye.tx, targetY);
+      ctx.stroke();
+
+      ctx.strokeStyle = '#ECFDF5';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(eye.x, eye.y);
+      ctx.lineTo(eye.tx, targetY);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    if (isSpriteReady(sprites.finalTargetFrame)) {
+      const fSize = 38;
+      ctx.save();
+      ctx.translate(cx, targetY - 6);
+      ctx.rotate(t * 0.9);
+      ctx.globalAlpha = 0.72;
+      ctx.drawImage(sprites.finalTargetFrame, -fSize * 0.5, -fSize * 0.5, fSize, fSize);
+      ctx.restore();
+    }
+
+    // Visual preview of the 5-spike green volley arcing downward from its jaws
+    const spikeOriginY = topLeftY + drawH * 0.76;
+    const spikeTravel = (t * 0.7) % 1;
+    const spikeFan = [-0.26, -0.13, 0, 0.13, 0.26];
+    for (const offset of spikeFan) {
+      const angle = Math.PI / 2 + offset;
+      const dist = 16 + spikeTravel * (h * 0.22);
+      const sx = cx + Math.cos(angle) * dist;
+      const sy = spikeOriginY + Math.sin(angle) * dist;
+      const alpha = spikeTravel < 0.75 ? 0.9 : (1 - spikeTravel) / 0.25 * 0.9;
+      ctx.save();
+      ctx.translate(sx, sy);
+      ctx.rotate(angle);
+      ctx.globalAlpha = Math.max(0, alpha);
+      ctx.fillStyle = '#22C55E';
+      ctx.strokeStyle = '#BBF7D0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(11, 0);
+      ctx.lineTo(-3, 4);
+      ctx.lineTo(-6, 0);
+      ctx.lineTo(-3, -4);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    }
+    return;
+  }
+
   const headX = w * 0.5;
   const headY = mode === 'reveal' ? h * 0.48 : h * 0.42;
   const hr = Math.min(w, h) * (mode === 'reveal' ? 0.16 : 0.13);
 
-  // Giant Vantablack serpentine coils sweeping across background
+  // Fallback procedural Vantablack serpent while sprites load
   const segCount = 26;
   ctx.lineCap = 'round';
   for (let i = segCount; i >= 0; i--) {
@@ -569,7 +693,6 @@ function drawFinalSerpentArtwork(
     ctx.fill();
   }
 
-  // Subtle dark occlusion halo around serpent head
   const voidHalo = ctx.createRadialGradient(headX, headY, hr * 0.4, headX, headY, hr * 2.5);
   voidHalo.addColorStop(0, 'rgba(1, 1, 2, 0.92)');
   voidHalo.addColorStop(1, 'rgba(1, 1, 2, 0)');
@@ -578,7 +701,6 @@ function drawFinalSerpentArtwork(
   ctx.arc(headX, headY, hr * 2.5, 0, Math.PI * 2);
   ctx.fill();
 
-  // Horned Vantablack cosmic serpent head facing forward/slightly downward
   ctx.save();
   ctx.translate(headX, headY);
   ctx.fillStyle = '#010102';
@@ -603,7 +725,6 @@ function drawFinalSerpentArtwork(
   const rightEye = { x: hr * 0.42, y: hr * 0.12 };
   const pulse = 1 + Math.sin(t * 3.4) * 0.1;
 
-  // Twin green eye lasers in Image 2 tactical hologram
   if (mode === 'intel') {
     const beamProg = (Math.sin(t * 2.2) + 1) * 0.5;
     for (const eye of [leftEye, rightEye]) {
@@ -632,7 +753,6 @@ function drawFinalSerpentArtwork(
     }
   }
 
-  // Intensely glowing green eyes
   for (const eye of [leftEye, rightEye]) {
     const er = Math.max(6, hr * 0.22) * pulse;
     const aura = ctx.createRadialGradient(eye.x, eye.y, 1, eye.x, eye.y, er * 3.2);

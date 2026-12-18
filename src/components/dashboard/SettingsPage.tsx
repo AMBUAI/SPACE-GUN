@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Music, RotateCcw, Trash2, Volume2 } from 'lucide-react';
+import { ArrowLeft, Music, RotateCcw, Trash2 } from 'lucide-react';
 import {
   clearCustomEndingAudio,
   loadCustomEndingAudioMeta,
@@ -10,6 +10,7 @@ import {
   DEFAULT_SETTINGS,
   DEFAULT_TOUCH_CONTROLS,
 } from '../../services/identityStorage';
+import { useFullscreen } from '../../hooks/useFullscreen';
 import { soundEngine } from '../../services/soundEffects';
 import { CreditsContent } from './CreditsPage';
 import {
@@ -32,12 +33,17 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
   onBack,
 }) => {
   const [activeTab, setActiveTab] = useState<SettingsTab>('audio');
-  const [isFullscreenActive, setIsFullscreenActive] = useState<boolean>(() =>
-    typeof document !== 'undefined' ? Boolean(document.fullscreenElement) : false
-  );
-  const [fullscreenNote, setFullscreenNote] = useState<string>('');
   const [endingTrackName, setEndingTrackName] = useState<string | null>(null);
   const trackInputRef = useRef<HTMLInputElement | null>(null);
+
+  const {
+    isSupported: isFullscreenSupported,
+    isFullscreen: isFullscreenActive,
+    toggleFullscreen,
+    errorMessage: fullscreenNote,
+  } = useFullscreen((active) => {
+    onUpdateSettings({ ...settings, fullscreen: active });
+  });
 
   useEffect(() => {
     void loadCustomEndingAudioMeta().then((meta) => {
@@ -45,29 +51,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
     });
   }, []);
 
-  useEffect(() => {
-    const syncFs = () => {
-      const fs = Boolean(document.fullscreenElement);
-      setIsFullscreenActive(fs);
-    };
-    document.addEventListener('fullscreenchange', syncFs);
-    return () => document.removeEventListener('fullscreenchange', syncFs);
-  }, []);
-
   const handleToggleFullscreen = async () => {
-    setFullscreenNote('');
     soundEngine.playMenuSelect();
-    try {
-      if (!document.fullscreenElement) {
-        await document.documentElement.requestFullscreen();
-        onUpdateSettings({ ...settings, fullscreen: true });
-      } else {
-        await document.exitFullscreen();
-        onUpdateSettings({ ...settings, fullscreen: false });
-      }
-    } catch {
-      setFullscreenNote('Fullscreen is restricted by the current embed container.');
-    }
+    await toggleFullscreen();
   };
 
   const handleRestoreDefaults = () => {
@@ -157,9 +143,9 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
           <div className="space-y-6">
             <div className="flex items-center justify-between border-b border-slate-800 pb-4">
               <div>
-                <h2 className="font-display text-lg font-semibold text-slate-100">Master Audio</h2>
+                <h2 className="font-display text-lg font-semibold text-slate-100">Ending Soundtrack Audio</h2>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Enable or mute all synthesized weapons, ambient space audio, and menu effects.
+                  Outer space propagates no sound—menus and gameplay stay silent, and only the ending sequence song plays.
                 </p>
               </div>
               <button
@@ -167,9 +153,6 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                 onClick={() => {
                   const nextEnabled = !settings.soundEnabled;
                   onUpdateSettings({ ...settings, soundEnabled: nextEnabled });
-                  if (nextEnabled) {
-                    setTimeout(() => soundEngine.playMenuSelect(), 20);
-                  }
                 }}
                 className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
                   settings.soundEnabled
@@ -213,7 +196,7 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div>
                 <div className="mb-2 flex items-center justify-between text-sm">
                   <label htmlFor="music-vol" className="font-medium text-slate-200">
-                    Music &amp; Space Ambience Volume
+                    Ending Sequence Song Volume
                   </label>
                   <span className="font-mono-tabular text-xs font-semibold text-sky-300">
                     {Math.round(settings.musicVolume * 100)}%
@@ -228,45 +211,10 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
                   onChange={(e) => {
                     const val = Number(e.target.value) / 100;
                     onUpdateSettings({ ...settings, musicVolume: val });
-                    soundEngine.ensureAmbience();
                   }}
                   className="h-2 w-full cursor-pointer accent-sky-400"
                 />
               </div>
-
-              <div>
-                <div className="mb-2 flex items-center justify-between text-sm">
-                  <label htmlFor="sfx-vol" className="font-medium text-slate-200">
-                    Sound Effects Volume
-                  </label>
-                  <span className="font-mono-tabular text-xs font-semibold text-sky-300">
-                    {Math.round(settings.sfxVolume * 100)}%
-                  </span>
-                </div>
-                <input
-                  id="sfx-vol"
-                  type="range"
-                  min={0}
-                  max={100}
-                  value={Math.round(settings.sfxVolume * 100)}
-                  onChange={(e) => {
-                    const val = Number(e.target.value) / 100;
-                    onUpdateSettings({ ...settings, sfxVolume: val });
-                  }}
-                  className="h-2 w-full cursor-pointer accent-sky-400"
-                />
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-3 pt-2">
-              <button
-                type="button"
-                onClick={() => soundEngine.playShoot()}
-                className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-medium text-slate-200 transition-colors hover:border-sky-400/60"
-              >
-                <Volume2 className="h-3.5 w-3.5 text-sky-300" />
-                Test Weapon Sound
-              </button>
             </div>
 
             <div className="border-t border-slate-800 pt-4">
@@ -335,21 +283,25 @@ export const SettingsPage: React.FC<SettingsPageProps> = ({
               <div>
                 <h2 className="font-display text-lg font-semibold text-slate-100">Fullscreen</h2>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  Expand SPACE GUN to fill your display when supported by the browser.
+                  {isFullscreenSupported
+                    ? 'Expand SPACE GUN to fill your display.'
+                    : 'Fullscreen mode is not available in this browser or device.'}
                 </p>
                 {fullscreenNote && <p className="mt-1 text-xs text-amber-400">{fullscreenNote}</p>}
               </div>
-              <button
-                type="button"
-                onClick={handleToggleFullscreen}
-                className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
-                  isFullscreenActive
-                    ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
-                    : 'border border-slate-700 bg-slate-900 text-slate-200 hover:border-sky-400/60'
-                }`}
-              >
-                {isFullscreenActive ? 'Exit Fullscreen' : 'Enter Fullscreen'}
-              </button>
+              {isFullscreenSupported && (
+                <button
+                  type="button"
+                  onClick={handleToggleFullscreen}
+                  className={`cursor-pointer rounded-lg px-4 py-2 text-xs font-semibold transition-colors ${
+                    isFullscreenActive
+                      ? 'bg-amber-500 text-slate-950 hover:bg-amber-400'
+                      : 'border border-slate-700 bg-slate-900 text-slate-200 hover:border-sky-400/60'
+                  }`}
+                >
+                  {isFullscreenActive ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+                </button>
+              )}
             </div>
 
             <div>
